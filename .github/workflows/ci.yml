@@ -52,7 +52,6 @@ jobs:
   image:
     needs: test
     runs-on: ubuntu-latest
-    # ИНЦИДЕНТ 1: для push в GHCR права пока недостаточно.
     permissions:
       contents: read
       packages: write
@@ -62,7 +61,7 @@ jobs:
       - name: Normalize image name
         run: echo "IMAGE_NAME=${IMAGE_NAME,,}" >> "$GITHUB_ENV"
       - name: Build image
-        run: docker build --tag "devops-ci-app:${GITHUB_SHA}" .
+        run: docker build --provenance=false --sbom=false --tag "devops-ci-app:${GITHUB_SHA}" .
       - name: Smoke-test container
         run: |
           set -euo pipefail
@@ -93,6 +92,16 @@ jobs:
           assert payload == {"status": "ok"}, f"unexpected /health payload: {payload}"
           PY
           docker exec smoke id
+      - name: Save tested image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save "devops-ci-app:${GITHUB_SHA}" -o image.tar
+      - name: Upload tested image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: tested-image-${{ github.sha }}
+          path: image.tar
+          retention-days: 7
       - name: Tag registry image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
