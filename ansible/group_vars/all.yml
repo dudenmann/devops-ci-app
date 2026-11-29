@@ -1,0 +1,6 @@
+---
+app_image: ghcr.io/dudenmann/devops-ci-app
+app_tag: "960b46b49fe82c9fabf86c8e40a5edbfe7880f00"
+app_container_name: devops-ci-app
+app_host_port: 5000
+app_internal_port: 5000
